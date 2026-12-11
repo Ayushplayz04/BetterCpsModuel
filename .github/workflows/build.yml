@@ -1,0 +1,26 @@
+name: Build mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: if [ -f CpsCrosshair-source.zip ]; then unzip -o CpsCrosshair-source.zip; fi
+      - uses: xmake-io/github-action-setup-xmake@v1
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+      - name: Build
+        run: |
+          [ -f xmake.lua ] || cd CpsCrosshair
+          xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }}
+          xmake -y
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CpsCrosshair-levipack
+          path: |
+            **/release/CpsCrosshair.levipack
+            **/release/CpsCrosshair.mcmod
+          if-no-files-found: error
